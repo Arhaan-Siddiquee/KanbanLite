@@ -162,3 +162,11 @@ article{padding:18px}
 }
 @media(max-width:400px){.seg svg,.tools button.cream svg,.hero button svg,.bar>div:last-child>button:first-child svg{display:none}.filters button,.tools button{font-size:12px;padding:0 7px}.hero button{padding:0 11px}.stats small{font-size:11px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.home .shell,canvas{transform:none}}
+.leave{margin:0 0 12px}
+.sky{position:fixed;pointer-events:none;top:16vh;left:63%;z-index:-1;color:#2c222ec7;animation:soar 32s ease-in-out infinite alternate}
+.sky svg{width:11vw;height:auto;overflow:visible}
+.sky path{animation:glide 3s ease-in-out infinite alternate;transform-origin:16px 9px}
+@keyframes soar{to{transform:translate(17vw,6vh) scale(.76)}}
+@keyframes glide{0%,65%{transform:scaleY(.8)}85%{transform:scaleY(-.44)}100%{transform:scaleY(1)}}
+@media(max-width:790px){.tools .filters{flex-wrap:wrap}.sky{top:12vh}.sky svg{width:18vw}}
+@media(prefers-reduced-motion:reduce){.sky,.sky path{animation:none}}

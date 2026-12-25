@@ -45,7 +45,7 @@ export default function Scene(){
    ridge(.38,.6,.69,'#543e50','#cc8072',.28)
    ridge(.47,.38,.69,'#393142','#975b5e',.32)
    ridge(.41,.59,.69,'#252331','#65424b',.25)
-   g.save();g.translate(0,horizon*2);g.scale(1,-1);g.drawImage(canvas,0,0);g.restore()
+   g.save();g.beginPath();g.rect(0,horizon,w,h-horizon);g.clip();g.translate(0,horizon*2);g.scale(1,-1);g.drawImage(canvas,0,0);g.restore()
    g.fillStyle=gradient(horizon,h,'#e6a27c88','#241f30db');g.fillRect(0,horizon,w,h)
    for(let i=0;i<4500;i++){
     const a=rand(),b=rand()
@@ -66,5 +66,9 @@ export default function Scene(){
   draw();window.addEventListener('resize',resize)
   return ()=>{clearTimeout(timer);window.removeEventListener('resize',resize)}
  },[])
- return <canvas ref={ref} aria-hidden="true"/>
+ return <><canvas ref={ref} aria-hidden="true"/><div className="sky" aria-hidden="true">
+  <svg viewBox="0 0 160 70" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2">
+   {[[3,35,1],[50,19,.72],[88,42,.55],[130,10,.46],[63,60,.4]].map(([x,y,size],i)=>
+    <g key={i} transform={'translate('+x+' '+y+') scale('+size+')'}><path d="M0 0 Q11 1 17 9 Q20 2 33 -2" style={{animationDelay:-i*.7+'s'}}/></g>)}
+  </svg></div></>
 }

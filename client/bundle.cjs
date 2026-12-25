@@ -13,6 +13,7 @@ compiler.webpack({
 },(err,stats)=>{
  if(err||stats.hasErrors())throw err||Error(stats.toString('errors-only'))
  const js=require('next/dist/compiled/terser').minify_sync(fs.readFileSync('build/app.js','utf8')).code.replace(/<\/script/gi,'<\\/script')
+ new (require('node:vm').Script)(js)
  const css=fs.readFileSync('src/app/globals.css','utf8')
  fs.writeFileSync('public/KanbanLite.html','<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KanbanLite</title><style>'+css+'</style><body><main></main><script>'+js+'</script></body></html>')
 })

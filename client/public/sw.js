@@ -1,4 +1,4 @@
-const key='kanbanlite-v2'
+const key='kanbanlite-v3'
 const assets=['/KanbanLite.html','/icon192.png','/icon512.png','/manifest.webmanifest']
 self.addEventListener('install',event=>event.waitUntil(caches.open(key).then(c=>c.addAll(assets)).then(()=>self.skipWaiting())))
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()))

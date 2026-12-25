@@ -1,6 +1,6 @@
 'use client'
 import React,{useEffect,useRef,useState} from 'react'
-import {Plus,ArrowUpRight,ArrowRight,Cloud,CloudOff,CalendarDays,Columns3,List,Search,SlidersHorizontal,Archive,Settings2,Check,ChartNoAxesColumn,ChevronDown,X,Copy,Trash2,Download,Upload,RefreshCw,Sun,Moon,Undo2,MoreHorizontal,ArrowLeft,CheckCheck,ListChecks,Focus,SquarePen,MonitorDown,Layers,Flag} from 'lucide-react'
+import {Plus,ArrowUpRight,ArrowRight,Cloud,CloudOff,CalendarDays,Columns3,List,Search,Archive,Settings2,Check,ChevronDown,X,Copy,Trash2,Download,Upload,Sun,Moon,Undo2,MoreHorizontal,ArrowLeft,CheckCheck,ListChecks,Focus,SquarePen,MonitorDown,Layers} from 'lucide-react'
 import Scene from './Scene'
 import {board,card,day,id,put,valid} from './model.mjs'
 
@@ -58,9 +58,12 @@ export default function Studio({landing=false,portable=false}){
  function load(user){
   const email=user?.email
   const saved=read(localKey(email))
-  const old=!email&&read('kanbanBoards')
-  const boards=valid(old)&&old.length?old:[board(email?'My board':'Studio launch',!email)]
-  const data=saved||{boards,revision:0,dirty:false}
+  let old
+  if(!email&&!saved){try{old=read('kanbanBoards')}catch{note('Unable to read old boards. Original storage preserved.')}}
+  const migrated=valid(old)&&old.length
+  const boards=migrated?old:[board(email?'My board':'Studio launch',!email)]
+  const data=saved||{boards,revision:0,dirty:!!migrated}
+  if(!saved)save(localKey(email),data)
   setAccount(user);setWs(data);select(read('active:'+localKey(email))||'');undo([]);search('');filterBy('All');switchView('Board')
  }
  useEffect(()=>{
@@ -73,8 +76,10 @@ export default function Studio({landing=false,portable=false}){
    navigator.serviceWorker.register('/sw.js').then(()=>navigator.serviceWorker.ready).then(()=>ready(true)).catch(()=>ready(false))
   }
   const back=()=>showHome(location.pathname==='/')
+  const changed=e=>{if(e.key==='kl-user'){close();load(read('kl-user'))}}
+  window.addEventListener('storage',changed)
   window.addEventListener('popstate',back)
-  return ()=>{window.removeEventListener('online',status);window.removeEventListener('offline',status);window.removeEventListener('beforeinstallprompt',offer);window.removeEventListener('popstate',back)}
+  return ()=>{window.removeEventListener('online',status);window.removeEventListener('offline',status);window.removeEventListener('beforeinstallprompt',offer);window.removeEventListener('popstate',back);window.removeEventListener('storage',changed)}
  },[])
  useEffect(()=>{
   const key=e=>{
@@ -89,12 +94,19 @@ export default function Studio({landing=false,portable=false}){
  const {boards,dirty}=ws,b=boards.find(a=>a.id===active)||boards[0]
  const key=localKey(account?.email)
  function persist(data){
-  try{save(key,data);setWs(data);return true}catch{note('Storage full. Export a copy before leaving.');return false}
+  try{
+   const current=read(key)
+   if(current&&JSON.stringify(current)!==JSON.stringify(ws)){
+    note('Another tab changed these boards. Reload before editing.');return false
+   }
+   save(key,data);setWs(data);return true
+  }catch{note('Storage full. Export a copy before leaving.');return false}
  }
  function change(data,record=true){
-  if(busy)return
+  if(busy){note('Sync in progress. Try again in a moment.');return}
   if(!valid(data)){note('Invalid board format');return}
   if(persist({...ws,boards:data,dirty:true})){
+   if(modal?.new){search('');filterBy('All')}
    if(record)undo([...history.slice(-14),boards])
    close()
   }
@@ -129,6 +141,7 @@ export default function Studio({landing=false,portable=false}){
  }
  function sync(revision=ws.revision,write=dirty||!ws.revision){
   if(!account){open({type:'login'});return}
+  if(JSON.stringify(read(key))!==JSON.stringify(ws)){note('Another tab made changes. Reload before syncing.');return}
   run(async()=>{
    const data=await request(write?{action:'save',revision,boards,account:account.id}:{action:'load'})
    if(data.id&&data.id!==account.id)throw Error('Account changed. Sign in again.')
@@ -143,7 +156,7 @@ export default function Studio({landing=false,portable=false}){
    const data=await request({action:modal.type,...fields})
    const user={id:data.id,email:data.email,token:data.token}
    const userKey=localKey(data.email),saved=read(userKey)
-   const guest=!account&&dirty
+   const guest=!account&&dirty&&boards.length>0
    let next=saved?.dirty?saved:{boards:data.boards||[board('My board')],revision:data.revision,dirty:!data.boards}
    if(guest&&confirm('Copy local boards into '+data.email+'? Your local originals will stay on this device.')){
     next={...next,boards:[...(data.boards||saved?next.boards:[]),...boards.map(v=>({...v,id:id()}))],dirty:true}
@@ -161,7 +174,7 @@ export default function Studio({landing=false,portable=false}){
  const done=live.filter(k=>k.col===last).length
  const percent=Math.round(done*100/(live.length||1))
  const due=k=>k.dueDate&&k.dueDate<=day()&&k.col!==last
- const visible=cards.filter(k=>(filter==='Archive'?k.archived:!k.archived)&&(filter!=='High priority'||k.priority==='high')&&(filter!=='Due'||due(k))&&[k.title,k.description,...k.labels.map(l=>l.text),...k.tasks.map(t=>t.text)].join(' ').toLowerCase().includes(query.toLowerCase()))
+ const visible=cards.filter(k=>(filter==='Archive'?k.archived:!k.archived)&&(filter!=='High priority'||k.priority==='high')&&(filter!=='Completed'||k.col===last)&&(filter!=='Due'||due(k))&&[k.title,k.description,...k.labels.map(l=>l.text),...k.tasks.map(t=>t.text)].join(' ').toLowerCase().includes(query.toLowerCase()))
  function tile(k){
   const {col,...plain}=k
   const n=k.tasks.filter(t=>t.completed).length
@@ -179,17 +192,18 @@ export default function Studio({landing=false,portable=false}){
  const modes=['Dusk','Moonlight','Amber']
  const toneBtn=<Icon label="Change atmosphere" onClick={()=>{const t=modes[(modes.indexOf(tone)+1)%3];setTone(t);save('kl-tone',t);note(t)}}>{tone==='Moonlight'?<Moon/>:<Sun/>}</Icon>
  const installBtn=<button onClick={()=>open({type:'install'})}><MonitorDown/>Get the app</button>
- const syncBtn=<button onClick={()=>sync()} disabled={busy}>{online?<Cloud/>:<CloudOff/>}{busy?'Syncing…':!online?'Offline':account?dirty?'Sync changes':'Sync':'Sign in'} </button>
+ const syncBtn=<button title={online?'Sign in or sync boards':'Connect to the internet to sync'} onClick={()=>sync()} disabled={busy}>{online?<Cloud/>:<CloudOff/>}{busy?'Syncing…':!online?'Offline':account?dirty?'Sync changes':'Sync':'Sign in'} </button>
  return <div ref={root} className={'studio '+tone+(home?' home':'')+(focus&&!home?' focus':'')} onPointerMove={e=>{
   const s=root.current.style;s.setProperty('--x',(e.clientX/innerWidth-.5)*2+'');s.setProperty('--y',(e.clientY/innerHeight-.5)*2+'')
  }}>
  <Scene/>
  <div className="wrap">
+ {focus&&!home&&<button className="glass leave" onClick={()=>expand(false)}><Focus/>Exit focus</button>}
  {home&&<><nav><Brand click={()=>go(true)}/><div>{toneBtn}{installBtn}{syncBtn}</div></nav>
  <section className="hero"><h1>Find your flow<span>.</span></h1><p>Plan on a glass canvas. Work offline. Sync when you choose.</p>
  <div><button className="cream" onClick={()=>go(false)}>Open workspace <ArrowUpRight/></button>
  <button className="glass" onClick={()=>open({type:'install'})}><Download/>Download free</button></div></section></>}
- <section className="shell glass">
+ <section className="shell glass" inert={busy?true:undefined}>
  <header className="bar">
  {home?<button onClick={()=>go(false)}><span className="pulse"/>Live workspace <ArrowUpRight/></button>:<Brand click={()=>go(true)}/>}
  <div className="seg">{[['Board',Columns3],['List',List],['Schedule',CalendarDays]].map(([name,I])=><button key={name} className={view===name?'cream':''} onClick={()=>switchView(name)}><I/>{name}</button>)}</div>
@@ -198,10 +212,10 @@ export default function Studio({landing=false,portable=false}){
  {b?<><section className="summary">
  <button className="title" onClick={()=>open({type:'boards'})}>{b.title}<ChevronDown/></button>
  <div className="stats"><div className="ring" style={{'--angle':percent*3.6+'deg'}}>{percent}%</div>
- {[['Total cards',live.length],['Completed',done],['Due now',live.filter(due).length]].map(([s,v])=><button key={s} onClick={()=>{filterBy(s==='Due now'?'Due':'All');search('');if(s==='Completed')switchView('List')}}><small>{s}</small>{String(v).padStart(2,'0')}</button>)}</div>
+ {[['Total cards',live.length],['Completed',done],['Due now',live.filter(due).length]].map(([s,v])=><button key={s} onClick={()=>{filterBy(s==='Due now'?'Due':s==='Completed'?'Completed':'All');search('');if(s==='Completed')switchView('List')}}><small>{s}</small>{String(v).padStart(2,'0')}</button>)}</div>
  </section>
  <section className="tools">
- <div className="filters">{['All','High priority','Due','Archive'].map(f=><button className={filter===f?'cream':''} key={f} onClick={()=>filterBy(f)}>{f}</button>)}</div>
+ <div className="filters">{['All','High priority','Due',...(filter==='Completed'?['Completed']:[]),'Archive'].map(f=><button className={filter===f?'cream':''} key={f} onClick={()=>filterBy(f)}>{f}</button>)}</div>
  <div><label className="find"><Search/><input type="search" placeholder="Search   /" value={query} onChange={e=>search(e.target.value)}/></label>
  <Icon label="Undo" disabled={!history.length} onClick={()=>{change(history.at(-1),false);undo(history.slice(0,-1))}}><Undo2/></Icon>
  <button className="cream" onClick={()=>b.columns.length?newCard(b.columns[0]):open({type:'column'})}><Plus/>{b.columns.length?'New card':'Column'}</button></div>
@@ -292,6 +306,6 @@ export default function Studio({landing=false,portable=false}){
  <button className="cream" disabled={busy} onClick={()=>{
   if(persist({boards:[...modal.data.boards,...boards.map(v=>({...v,id:id(),title:v.title+' (local)'}))],revision:modal.data.revision,dirty:true})){undo([]);close();note('Both copies saved locally. Sync to upload.')}
  }}>Keep both</button></Modal>}
- {toast&&<output>{toast}</output>}
+ {!modal&&toast&&<output>{toast}</output>}
  </div>
 }

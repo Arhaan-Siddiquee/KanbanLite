@@ -29,3 +29,23 @@ test('reject duplicated cards or malformed dates',()=>{
  k.dueDate='bad'
  assert.ok(!valid([b]))
 })
+import {readFileSync} from 'node:fs'
+import {runInNewContext} from 'node:vm'
+
+test('offline navigation serves cached HTML inline and excludes API',async()=>{
+ const events={}
+ const cache=new Map()
+ const origin='https://kanban-lite.vercel.app'
+ const self={addEventListener:(name,fn)=>events[name]=fn,skipWaiting:()=>{},clients:{claim:()=>{}}}
+ const caches={open:async()=>({addAll:async paths=>paths.forEach(path=>cache.set(path,new Response('portable '+path,{headers:{'Content-Disposition':'attachment'}})))}),match:async path=>cache.get(path)}
+ runInNewContext(readFileSync('public/sw.js','utf8'),{self,caches,URL,Response,location:{origin},fetch:async()=>{throw Error('offline')}})
+ await new Promise(resolve=>events.install({waitUntil:resolve}))
+ let result
+ const request={url:origin+'/kanban',method:'GET',mode:'navigate'}
+ events.fetch({request,respondWith:r=>{result=r}})
+ const response=await result
+ assert.equal(response.headers.get('Content-Disposition'),null)
+ assert.match(response.headers.get('Content-Type'),/text\/html/)
+ assert.equal(await response.text(),'portable /KanbanLite.html')
+ events.fetch({request:{...request,url:origin+'/api/workspace'},respondWith:()=>assert.fail()})
+})
