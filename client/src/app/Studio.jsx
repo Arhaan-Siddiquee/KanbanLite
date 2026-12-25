@@ -4,6 +4,7 @@ import {Plus,ArrowUpRight,ArrowRight,Cloud,CloudOff,CalendarDays,Columns3,List,S
 import Scene, {atmospheres, savedAtmosphere} from './Scene'
 import {board,card,day,id,put,valid,guestProgress} from './model.mjs'
 
+const desktopOrigin='https://desktop.kanbanlite.invalid'
 const url='https://kanban-lite.vercel.app'
 const localKey=email=>'kl2:'+(email||'guest')
 const read=key=>JSON.parse(localStorage.getItem(key)||'null')
@@ -46,6 +47,7 @@ function Editor({data,b,close,commit,edit}){
 }
 
 export default function Studio({landing=false,portable=false}){
+ const desktop=typeof window!=='undefined'&&window.location.origin===desktopOrigin
  const [home,showHome]=useState(landing),[ws,setWs]=useState(null),[account,setAccount]=useState(null)
  const [active,select]=useState(''),[modal,open]=useState(null),[view,switchView]=useState('Board')
  const [filter,filterBy]=useState('All'),[query,search]=useState(''),[tone,setTone]=useState('Moonlight')
@@ -72,7 +74,7 @@ export default function Studio({landing=false,portable=false}){
   const offer=e=>{e.preventDefault();install(e)}
   status()
   window.addEventListener('online',status);window.addEventListener('offline',status);window.addEventListener('beforeinstallprompt',offer)
-  if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  if('serviceWorker' in navigator&&!desktop&&location.protocol!=='file:'){
    navigator.serviceWorker.register('/sw.js').then(()=>navigator.serviceWorker.ready).then(()=>ready(true)).catch(()=>ready(false))
   }
   const back=()=>showHome(location.pathname==='/')
@@ -129,12 +131,12 @@ export default function Studio({landing=false,portable=false}){
  }
  function choose(i){select(i);save('active:'+key,i);close();search('');filterBy('All');switchView('Board')}
  function go(isHome){
-  if(location.protocol!=='file:')window.history.pushState({},'',isHome?'/':'/kanban')
+  if(!desktop&&location.protocol!=='file:')window.history.pushState({},'',isHome?'/':'/kanban')
   showHome(isHome);close()
  }
  function newCard(c){open({type:'edit',k:card(),to:c.id,new:true})}
  async function request(body,user=account){
-  const file=location.protocol==='file:'
+  const file=desktop||location.protocol==='file:'
   const res=await fetch((file?url:'')+'/api/workspace',{method:'POST',headers:{'Content-Type':'application/json',...(file&&user?{Authorization:'Bearer '+user.token}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout(20000)})
   const data=await res.json()
   if(data.error){if(res.status===401&&body.action!=='login')open({type:'login'});throw Error(data.error)}
@@ -210,7 +212,7 @@ export default function Studio({landing=false,portable=false}){
  const toneBtn=<Icon label="Change atmosphere" title={tone+' · Change atmosphere'} onClick={changeAtmosphere}>
   {tone==='Moonlight'?<Moon/>:<Sun/>}
  </Icon>
- const installBtn=<button onClick={()=>open({type:'install'})}><MonitorDown/>Get the app</button>
+ const installBtn=desktop?null:<button onClick={()=>open({type:'install'})}><MonitorDown/>Get the app</button>
  const syncBtn=<button title={online?'Sign in or sync boards':'Connect to the internet to sync'} onClick={()=>sync()} disabled={busy}>{online?<Cloud/>:<CloudOff/>}{busy?'Syncing…':!online?'Offline':account?dirty?'Sync changes':'Sync':'Sign in'} </button>
  return <div ref={root} className={'studio '+tone+(home?' home':'')+(focus&&!home?' focus':'')} onPointerMove={e=>{
   const s=root.current.style;s.setProperty('--x',(e.clientX/innerWidth-.5)*2+'');s.setProperty('--y',(e.clientY/innerHeight-.5)*2+'')
@@ -221,7 +223,7 @@ export default function Studio({landing=false,portable=false}){
  {home&&<><nav><Brand click={()=>go(true)}/><div>{toneBtn}{installBtn}{syncBtn}</div></nav>
  <section className="hero"><h1>Find your flow<span>.</span></h1><p>Plan on a glass canvas. Work offline. Sync when you choose.</p>
  <div><button className="cream" onClick={()=>go(false)}>Open workspace <ArrowUpRight/></button>
- <button className="glass" onClick={()=>open({type:'install'})}><Download/>Download free</button></div></section></>}
+ {!desktop&&<button className="glass" onClick={()=>open({type:'install'})}><Download/>Download free</button>}</div></section></>}
  <section className="shell glass" inert={busy?true:undefined}>
  <header className="bar">
  {home?<button onClick={()=>go(false)}><span className="pulse"/>Live workspace <ArrowUpRight/></button>:<Brand click={()=>go(true)}/>}
@@ -256,7 +258,7 @@ export default function Studio({landing=false,portable=false}){
  })}{!visible.length&&<p>No matching cards</p>}</div>}
  <footer><button onClick={()=>open({type:'column'})}><Plus/>Add column</button><button onClick={()=>open({type:'boards'})}><Layers/>{boards.length} {boards.length===1?'board':'boards'}</button><span>{dirty?'Saved locally':account?'Cloud copy saved':'Local workspace'}</span></footer></>:<button className="cream" onClick={()=>open({type:'board'})}>Create board</button>}
  </section>
- {!home&&<aside className="glass">{toneBtn}<Icon label="Boards" onClick={()=>open({type:'boards'})}><Layers/></Icon><Icon label="Focus mode" onClick={()=>expand(!focus)}><Focus/></Icon><Icon label="Get the app" onClick={()=>open({type:'install'})}><MonitorDown/></Icon></aside>}
+ {!home&&<aside className="glass">{toneBtn}<Icon label="Boards" onClick={()=>open({type:'boards'})}><Layers/></Icon><Icon label="Focus mode" onClick={()=>expand(!focus)}><Focus/></Icon>{!desktop&&<Icon label="Get the app" onClick={()=>open({type:'install'})}><MonitorDown/></Icon>}</aside>}
  </div>
  {modal?.type==='edit'&&<Editor key={modal.k.id} data={modal} b={b} close={close} commit={commit} edit={open}/>}
  {modal?.type==='boards'&&<Modal title="Your boards" close={close}>
@@ -300,11 +302,11 @@ export default function Studio({landing=false,portable=false}){
    change([...boards,...list.map(a=>({...a,id:id()}))]);note('Imported as separate boards')
   }catch{note('Select a KanbanLite JSON backup')}
  }}/></label></div>
- <details><summary>About KanbanLite</summary><p>One board, three ways to see it. Drag cards between columns, scan the list, or check the schedule. Changes stay in this browser until you sign in and choose Sync.</p><a href="https://github.com/Arhaan-Siddiquee/KanbanLite" target="_blank" rel="noopener noreferrer">Source &amp; guide <ArrowUpRight/></a></details>
+ <details><summary>About KanbanLite</summary><p>One board, three ways to see it. Drag cards between columns, scan the list, or check the schedule. Changes stay on this device until you sign in and choose Sync.</p><a href="https://github.com/Arhaan-Siddiquee/KanbanLite" target="_blank" rel="noopener noreferrer">Source &amp; guide <ArrowUpRight/></a></details>
  <p>Press N for a new card or / to search. Use the card editor to move cards on touch screens.</p>
  </Modal>}
  {modal?.type==='reminder'&&<Modal title="Take your boards with you?" close={close}>
- <p>Your edits are saved in this browser. Sign in to copy your boards to another device and keep them in sync. You can keep editing here for free.</p>
+ <p>Your edits are saved on this device. Sign in to copy your boards to another device and keep them in sync. You can keep editing here for free.</p>
  <button className="cream" onClick={()=>open({type:'login'})}><Cloud/>Sign in</button>
  <div className="row"><button onClick={()=>open({type:'register'})}>Create account</button><button onClick={close}>Continue as guest</button></div>
  </Modal>}

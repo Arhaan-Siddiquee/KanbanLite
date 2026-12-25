@@ -27,7 +27,7 @@ async function sql(query,...params){
 export async function POST(req){
  const reply=(data,status=200,cookie)=>Response.json(data,{status,headers:cookie?{...cors,'Set-Cookie':'kl='+cookie+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+(cookie?2592000:0)+(process.env.NODE_ENV==='production'?'; Secure':'')}:cors})
  const fail=(error,status=400)=>reply({error},status)
- const portable=req.headers.get('origin')==='null'
+ const portable=['null','https://desktop.kanbanlite.invalid'].includes(req.headers.get('origin'))
  if(!portable && req.headers.get('origin')!==new URL(req.url).origin && req.headers.get('origin')!=='https://'+req.headers.get('host')) return fail('Invalid origin',403)
  if(!req.headers.get('content-type')?.startsWith('application/json'))return fail('JSON required')
  try{

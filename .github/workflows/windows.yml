@@ -1,0 +1,52 @@
+name: Windows desktop
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['desktop/**', 'client/**', '.github/workflows/windows.yml']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: NuGet/setup-nuget@v2
+      - name: Bundle the web and desktop UI
+        working-directory: client
+        run: |
+          npm ci --no-audit
+          npm test
+          node bundle.cjs
+      - name: Build native application and installer
+        run: ./desktop/build.ps1
+      - name: Test installation, local edit, restart and uninstall
+        run: ./desktop/test.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-setup
+          path: desktop/dist/KanbanLite-Setup-x64.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-checks
+          path: desktop/--test-*.png
+  release:
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-setup
+      - name: Publish tested Windows installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum KanbanLite-Setup-x64.exe > SHA256SUMS.txt
+          gh release create "windows-1.0.${GITHUB_RUN_NUMBER}" KanbanLite-Setup-x64.exe SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "KanbanLite for Windows 1.0.${GITHUB_RUN_NUMBER}" --notes "Windows 10/11 x64. Run the unsigned installer to install for your account. Requires Microsoft Edge WebView2 Evergreen Runtime. Sign in and choose Sync to transfer boards. The uninstall process keeps your local profile." --latest

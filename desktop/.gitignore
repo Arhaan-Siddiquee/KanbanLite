@@ -1,0 +1,6 @@
+bin/
+dist/
+packages/
+app.ico
+--test-*.png
+desktop-error.txt
