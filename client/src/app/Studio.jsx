@@ -1,7 +1,7 @@
 'use client'
 import React,{useEffect,useRef,useState} from 'react'
 import {Plus,ArrowUpRight,ArrowRight,Cloud,CloudOff,CalendarDays,Columns3,List,Search,Archive,Settings2,Check,ChevronDown,X,Copy,Trash2,Download,Upload,Sun,Moon,Undo2,MoreHorizontal,ArrowLeft,CheckCheck,ListChecks,Focus,SquarePen,MonitorDown,Layers} from 'lucide-react'
-import Scene from './Scene'
+import Scene, {atmospheres, savedAtmosphere} from './Scene'
 import {board,card,day,id,put,valid,guestProgress} from './model.mjs'
 
 const url='https://kanban-lite.vercel.app'
@@ -48,7 +48,7 @@ function Editor({data,b,close,commit,edit}){
 export default function Studio({landing=false,portable=false}){
  const [home,showHome]=useState(landing),[ws,setWs]=useState(null),[account,setAccount]=useState(null)
  const [active,select]=useState(''),[modal,open]=useState(null),[view,switchView]=useState('Board')
- const [filter,filterBy]=useState('All'),[query,search]=useState(''),[tone,setTone]=useState('Clouds')
+ const [filter,filterBy]=useState('All'),[query,search]=useState(''),[tone,setTone]=useState('Moonlight')
  const [toast,tell]=useState(''),[history,undo]=useState([]),[busy,wait]=useState(false),[online,connect]=useState(true)
  const [installer,install]=useState(null),[offline,ready]=useState(portable),[drag,grab]=useState(null)
  const [error,warn]=useState(''),[focus,expand]=useState(false)
@@ -67,7 +67,7 @@ export default function Studio({landing=false,portable=false}){
   setAccount(user);setWs(data);select(read('active:'+localKey(email))||'');undo([]);search('');filterBy('All');switchView('Board')
  }
  useEffect(()=>{
-  try{load(read('kl-user'));setTone(read('kl-tone')||'Clouds')}catch{warn('Local storage is unavailable or damaged. Check your browser storage permissions.')}
+  try{load(read('kl-user'));setTone(savedAtmosphere(read('kl-tone')))}catch{warn('Local storage is unavailable or damaged. Check your browser storage permissions.')}
   const status=()=>connect(navigator.onLine)
   const offer=e=>{e.preventDefault();install(e)}
   status()
@@ -201,14 +201,21 @@ export default function Studio({landing=false,portable=false}){
   </button>
  }
  function settings(){open({type:'settings'})}
- const modes=['Clouds','Dusk','Moonlight','Amber']
- const toneBtn=<Icon label="Change atmosphere" onClick={()=>{const t=modes[(modes.indexOf(tone)+1)%modes.length];setTone(t);save('kl-tone',t);note(t)}}>{tone==='Moonlight'?<Moon/>:<Sun/>}</Icon>
+ function changeAtmosphere(){
+  const next=atmospheres[(atmospheres.indexOf(tone)+1)%atmospheres.length]
+  setTone(next)
+  save('kl-tone',next)
+  note(next)
+ }
+ const toneBtn=<Icon label="Change atmosphere" title={tone+' · Change atmosphere'} onClick={changeAtmosphere}>
+  {tone==='Moonlight'?<Moon/>:<Sun/>}
+ </Icon>
  const installBtn=<button onClick={()=>open({type:'install'})}><MonitorDown/>Get the app</button>
  const syncBtn=<button title={online?'Sign in or sync boards':'Connect to the internet to sync'} onClick={()=>sync()} disabled={busy}>{online?<Cloud/>:<CloudOff/>}{busy?'Syncing…':!online?'Offline':account?dirty?'Sync changes':'Sync':'Sign in'} </button>
  return <div ref={root} className={'studio '+tone+(home?' home':'')+(focus&&!home?' focus':'')} onPointerMove={e=>{
   const s=root.current.style;s.setProperty('--x',(e.clientX/innerWidth-.5)*2+'');s.setProperty('--y',(e.clientY/innerHeight-.5)*2+'')
  }}>
- {tone==='Clouds'?<div className="cloudscape" aria-hidden="true"><div className="cloudbank"/><div className="starlight"/></div>:<Scene/>}
+ <Scene/>
  <div className="wrap">
  {focus&&!home&&<button className="glass leave" onClick={()=>expand(false)}><Focus/>Exit focus</button>}
  {home&&<><nav><Brand click={()=>go(true)}/><div>{toneBtn}{installBtn}{syncBtn}</div></nav>

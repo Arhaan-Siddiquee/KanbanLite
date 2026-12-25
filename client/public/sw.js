@@ -1,4 +1,4 @@
-const key='kanbanlite-v4'
+const key='kanbanlite-v5'
 const assets=['/clouds.webp','/KanbanLite.html','/icon192.png','/icon512.png','/manifest.webmanifest']
 self.addEventListener('install',event=>event.waitUntil(caches.open(key).then(c=>c.addAll(assets)).then(()=>self.skipWaiting())))
 self.addEventListener('activate',event=>event.waitUntil(Promise.all([self.clients.claim(),caches.keys().then(keys=>Promise.all(keys.filter(k=>/^kanbanlite-v\d+$/.test(k)&&k!==key).map(k=>caches.delete(k))))])))

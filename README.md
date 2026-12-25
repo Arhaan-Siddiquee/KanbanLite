@@ -1,4 +1,4 @@
-<img align="right" width="34%" src="client/public/clouds.webp" alt="Clouds, the default KanbanLite background">
+<img align="right" width="34%" src="client/public/clouds.webp" alt="Moonlight, the default KanbanLite background">
 
 # KanbanLite
 
@@ -20,7 +20,7 @@ For a desktop icon, open [the website](https://kanban-lite.vercel.app) in Chrome
 
 - The rightmost column counts as finished. Move *Review* to the right of *Done* and the progress ring will start counting *Review* instead.
 - Press **/** to search across titles, notes, labels and checklist items. On a phone, open a card and use the column picker to move it.
-- The sun button cycles through Clouds, Dusk, Moonlight and Amber. Each browser remembers its own choice.
+- The sun or moon button changes the light over the same clouds. Choose Moonlight, Day, Amber or Dusk. Each browser remembers its own choice.
 - After five saved edits, guests get a sign-in reminder. **Continue as guest** keeps the board local. You can work offline indefinitely.
 
 ## Moving from laptop to phone
