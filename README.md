@@ -2,19 +2,27 @@
 
 # KanbanLite
 
-A personal Kanban board you can keep in your Downloads folder.
+A personal Kanban board for Windows and the web. Save locally and sync on your own schedule.
 
-[Open the board](https://kanban-lite.vercel.app/kanban) · [Download the single-file app](https://kanban-lite.vercel.app/KanbanLite.html)
+[Download for Windows](https://github.com/Arhaan-Siddiquee/KanbanLite/releases/latest/download/KanbanLite-Setup-x64.exe) · [Open the board](https://kanban-lite.vercel.app/kanban) · [Download the single-file app](https://kanban-lite.vercel.app/KanbanLite.html)
 
 <br clear="right">
 
-## Try it on airplane mode
+## Windows desktop
+
+Download **KanbanLite-Setup-x64.exe** from [Releases](https://github.com/Arhaan-Siddiquee/KanbanLite/releases/latest), run it and open **KanbanLite** from Start. The app installs for your Windows account. It includes the board editor, glass interface and all four cloud themes. You can launch it with Wi-Fi off.
+
+Windows 10 or 11 x64 with .NET Framework 4.8 and the [WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) is required. The installer is unsigned. Each release includes a SHA-256 checksum.
+
+The desktop app keeps its own profile under `%LOCALAPPDATA%\KanbanLite\Profile`. To bring over an existing board, sync it from the website and sign in to the app, or use **Settings → Export JSON** on the web and **Import JSON** on Windows. Uninstalling leaves this profile in place.
+
+## A single file for the browser
 
 Download `KanbanLite.html`, disconnect, and open it in your browser. Click **Studio launch** to start a fresh board. Press **N**, give the card a title, and save it. Close the tab and open the file again. Your card should be right where you left it.
 
 The file holds the app. **Your browser holds the cards.** Sending someone the HTML gives them a fresh copy of KanbanLite. To move your work, use **Settings → Export JSON**. Importing a backup adds separate boards, so you can check them before deleting anything.
 
-For a desktop icon, open [the website](https://kanban-lite.vercel.app) in Chrome or Edge and choose **Get the app**. Wait for **Ready offline** in Settings before disconnecting.
+For offline use in a browser, wait for **Ready offline** in Settings before disconnecting.
 
 ## A few things worth knowing
 
@@ -48,3 +56,18 @@ Local boards work without a database. For accounts and sync, run [schema.sql](cl
 `npm test` runs the board, offline and reminder tests. `npm run build` also lints the app, generates the icons and bundles the [same board editor](client/src/app/Studio.jsx) into `public/KanbanLite.html`. Run `npm start` to serve the production build.
 
 If you host a fork, change the portable sync URL in [Studio.jsx](client/src/app/Studio.jsx) before building. Bump the cache version in [sw.js](client/public/sw.js) when shipping a new offline bundle.
+
+
+## Building Windows setup
+
+On Windows x64, install Node 22, NuGet CLI, .NET Framework 4.8 and Inno Setup 6. From the repo root in PowerShell, run
+
+```powershell
+cd client
+npm ci
+node bundle.cjs
+cd ..
+./desktop/build.ps1
+```
+
+The installer lands in `desktop/dist`. The [Windows workflow](.github/workflows/windows.yml) runs installation and persistence checks in a clean runner before publishing. The test script installs and removes the app, so use it only on a disposable machine.

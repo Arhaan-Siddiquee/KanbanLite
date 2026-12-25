@@ -215,3 +215,7 @@ details p{margin:12px 0 4px}
 .studio{transition:--zenith 1s,--middle 1s,--horizon 1s,--glow 1s}
 .Day:before,.Amber:before{background:linear-gradient(110deg,#07152f80,transparent 73%),linear-gradient(#0e193d47,transparent 30%)}
 @media(max-width:790px){.Day:before,.Amber:before{background:linear-gradient(135deg,#0915299c,transparent 86%)}}
+.hero .windows{min-height:50px;padding:0 23px;font-size:15px}
+article .inline{display:inline;min-height:0;padding:0;text-decoration:underline}
+@media(max-width:790px){.hero>div{flex-wrap:wrap}.hero .windows{min-height:44px;padding:0 14px;font-size:13px}}
+@media(max-width:420px){.hero .windows svg{display:none}.hero .windows{padding:0 10px}}

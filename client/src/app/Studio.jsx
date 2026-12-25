@@ -4,6 +4,7 @@ import {Plus,ArrowUpRight,ArrowRight,Cloud,CloudOff,CalendarDays,Columns3,List,S
 import Scene, {atmospheres, savedAtmosphere} from './Scene'
 import {board,card,day,id,put,valid,guestProgress} from './model.mjs'
 
+const windowsInstaller='https://github.com/Arhaan-Siddiquee/KanbanLite/releases/latest/download/KanbanLite-Setup-x64.exe'
 const desktopOrigin='https://desktop.kanbanlite.invalid'
 const url='https://kanban-lite.vercel.app'
 const localKey=email=>'kl2:'+(email||'guest')
@@ -223,7 +224,7 @@ export default function Studio({landing=false,portable=false}){
  {home&&<><nav><Brand click={()=>go(true)}/><div>{toneBtn}{installBtn}{syncBtn}</div></nav>
  <section className="hero"><h1>Find your flow<span>.</span></h1><p>Plan on a glass canvas. Work offline. Sync when you choose.</p>
  <div><button className="cream" onClick={()=>go(false)}>Open workspace <ArrowUpRight/></button>
- {!desktop&&<button className="glass" onClick={()=>open({type:'install'})}><Download/>Download free</button>}</div></section></>}
+ {!desktop&&<a className="glass windows" href={windowsInstaller}><Download/>Download for Windows</a>}</div></section></>}
  <section className="shell glass" inert={busy?true:undefined}>
  <header className="bar">
  {home?<button onClick={()=>go(false)}><span className="pulse"/>Live workspace <ArrowUpRight/></button>:<Brand click={()=>go(true)}/>}
@@ -311,13 +312,15 @@ export default function Studio({landing=false,portable=false}){
  <div className="row"><button onClick={()=>open({type:'register'})}>Create account</button><button onClick={close}>Continue as guest</button></div>
  </Modal>}
  {modal?.type==='install'&&<Modal title="Take KanbanLite offline" close={close}>
- <h3>Desktop & mobile</h3>
- <p>Open the website in Chrome or Edge and choose Install from the browser menu. On iPhone, use Share → Add to Home Screen in Safari.</p>
- {installer&&<button className="cream" onClick={()=>{installer.prompt();install(null)}}><MonitorDown/>Install app</button>}
- <h3>Portable edition</h3>
- <p>Save one file and open it in your browser. Keep it in the same folder and use the same browser profile to access local boards.</p>
- <a className="cream" href={location.protocol==='file:'?url+'/KanbanLite.html':'/KanbanLite.html'} download="KanbanLite.html"><Download/>Download KanbanLite.html</a>
- <p>Storage is local to this device and browser. Export a backup before clearing browser data. Sign in online and choose Sync to transfer boards.</p></Modal>}
+ <h3>KanbanLite for Windows</h3>
+ <p>Open your boards in a dedicated desktop window. The installer includes all four cloud themes and saves your work on this PC.</p>
+ <a className="cream" href={windowsInstaller}><Download/>Download Windows setup (.exe)</a>
+ <p>Windows 10 or 11 · x64 · No administrator access needed. This installer is unsigned. Requires <a className="inline" href="https://developer.microsoft.com/microsoft-edge/webview2/" target="_blank" rel="noopener noreferrer">Microsoft WebView2 Runtime</a>.</p>
+ <p>Moving from the web? Sync your boards first, then sign in with the same email in the desktop app. For offline transfer, use Settings → Export JSON and import that backup in the app.</p>
+ <details><summary>Browser and mobile options</summary>
+ <p>In Safari on iPhone, choose Share → Add to Home Screen. The browser edition also works offline.</p>
+ {installer&&<button onClick={()=>{installer.prompt();install(null)}}><MonitorDown/>Install web app</button>}
+ <a href={location.protocol==='file:'?url+'/KanbanLite.html':'/KanbanLite.html'} download="KanbanLite.html"><Download/>Save offline HTML</a></details></Modal>}
  {['login','register'].includes(modal?.type)&&<Modal title={modal.type==='login'?'Sign in':'Create account'} close={close}>
  <p>Use one account on the web and desktop. Sign in online, then keep working offline on this device.</p>
  <form onSubmit={auth}><label>Email<input name="email" required type="email" autoComplete="email" defaultValue={account?.email}/></label>
