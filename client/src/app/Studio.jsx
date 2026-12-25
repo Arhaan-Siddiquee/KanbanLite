@@ -2,7 +2,7 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {Plus,ArrowUpRight,ArrowRight,Cloud,CloudOff,CalendarDays,Columns3,List,Search,Archive,Settings2,Check,ChevronDown,X,Copy,Trash2,Download,Upload,Sun,Moon,Undo2,MoreHorizontal,ArrowLeft,CheckCheck,ListChecks,Focus,SquarePen,MonitorDown,Layers} from 'lucide-react'
 import Scene from './Scene'
-import {board,card,day,id,put,valid} from './model.mjs'
+import {board,card,day,id,put,valid,guestProgress} from './model.mjs'
 
 const url='https://kanban-lite.vercel.app'
 const localKey=email=>'kl2:'+(email||'guest')
@@ -48,7 +48,7 @@ function Editor({data,b,close,commit,edit}){
 export default function Studio({landing=false,portable=false}){
  const [home,showHome]=useState(landing),[ws,setWs]=useState(null),[account,setAccount]=useState(null)
  const [active,select]=useState(''),[modal,open]=useState(null),[view,switchView]=useState('Board')
- const [filter,filterBy]=useState('All'),[query,search]=useState(''),[tone,setTone]=useState('Dusk')
+ const [filter,filterBy]=useState('All'),[query,search]=useState(''),[tone,setTone]=useState('Clouds')
  const [toast,tell]=useState(''),[history,undo]=useState([]),[busy,wait]=useState(false),[online,connect]=useState(true)
  const [installer,install]=useState(null),[offline,ready]=useState(portable),[drag,grab]=useState(null)
  const [error,warn]=useState(''),[focus,expand]=useState(false)
@@ -67,7 +67,7 @@ export default function Studio({landing=false,portable=false}){
   setAccount(user);setWs(data);select(read('active:'+localKey(email))||'');undo([]);search('');filterBy('All');switchView('Board')
  }
  useEffect(()=>{
-  try{load(read('kl-user'));setTone(read('kl-tone')||'Dusk')}catch{warn('Local storage is unavailable or damaged. Check your browser storage permissions.')}
+  try{load(read('kl-user'));setTone(read('kl-tone')||'Clouds')}catch{warn('Local storage is unavailable or damaged. Check your browser storage permissions.')}
   const status=()=>connect(navigator.onLine)
   const offer=e=>{e.preventDefault();install(e)}
   status()
@@ -85,11 +85,17 @@ export default function Studio({landing=false,portable=false}){
   const key=e=>{
    if(!ws||home||modal||e.target.matches('input,textarea,select')||e.ctrlKey||e.metaKey)return
    if(e.key==='/' ){e.preventDefault();document.querySelector('[type=search]')?.focus()}
-   if(e.key==='n'&&b.columns.length)newCard(b.columns[0])
+   if(e.key==='n'&&b?.columns.length)newCard(b.columns[0])
    if(e.key==='Escape')expand(false)
   }
   window.addEventListener('keydown',key);return ()=>window.removeEventListener('keydown',key)
  })
+ useEffect(()=>{
+  if(!account && online && !modal && ws?.guest?.edits >= ws?.guest?.next){
+   const {progress}=guestProgress(ws.guest,true,false)
+   if(persist({...ws,guest:progress}))open({type:'reminder'})
+  }
+ },[account,online,modal,ws])
  if(!ws)return <div className="loading">{error||'KanbanLite'}</div>
  const {boards,dirty}=ws,b=boards.find(a=>a.id===active)||boards[0]
  const key=localKey(account?.email)
@@ -105,10 +111,16 @@ export default function Studio({landing=false,portable=false}){
  function change(data,record=true){
   if(busy){note('Sync in progress. Try again in a moment.');return}
   if(!valid(data)){note('Invalid board format');return}
-  if(persist({...ws,boards:data,dirty:true})){
+  if(JSON.stringify(boards)===JSON.stringify(data)){close();return}
+  const guest=!account&&record?guestProgress(ws.guest,online):null
+  const updated={...ws,boards:data,dirty:true}
+  if(guest)updated.guest=guest.progress
+  if(persist(updated)){
    if(modal?.new){search('');filterBy('All')}
    if(record)undo([...history.slice(-14),boards])
-   close()
+   if(guest?.prompt)open({type:'reminder'})
+   else close()
+   return true
   }
  }
  function commit(fn){
@@ -189,14 +201,14 @@ export default function Studio({landing=false,portable=false}){
   </button>
  }
  function settings(){open({type:'settings'})}
- const modes=['Dusk','Moonlight','Amber']
- const toneBtn=<Icon label="Change atmosphere" onClick={()=>{const t=modes[(modes.indexOf(tone)+1)%3];setTone(t);save('kl-tone',t);note(t)}}>{tone==='Moonlight'?<Moon/>:<Sun/>}</Icon>
+ const modes=['Clouds','Dusk','Moonlight','Amber']
+ const toneBtn=<Icon label="Change atmosphere" onClick={()=>{const t=modes[(modes.indexOf(tone)+1)%modes.length];setTone(t);save('kl-tone',t);note(t)}}>{tone==='Moonlight'?<Moon/>:<Sun/>}</Icon>
  const installBtn=<button onClick={()=>open({type:'install'})}><MonitorDown/>Get the app</button>
  const syncBtn=<button title={online?'Sign in or sync boards':'Connect to the internet to sync'} onClick={()=>sync()} disabled={busy}>{online?<Cloud/>:<CloudOff/>}{busy?'Syncing…':!online?'Offline':account?dirty?'Sync changes':'Sync':'Sign in'} </button>
  return <div ref={root} className={'studio '+tone+(home?' home':'')+(focus&&!home?' focus':'')} onPointerMove={e=>{
   const s=root.current.style;s.setProperty('--x',(e.clientX/innerWidth-.5)*2+'');s.setProperty('--y',(e.clientY/innerHeight-.5)*2+'')
  }}>
- <Scene/>
+ {tone==='Clouds'?<div className="cloudscape" aria-hidden="true"><div className="cloudbank"/><div className="starlight"/></div>:<Scene/>}
  <div className="wrap">
  {focus&&!home&&<button className="glass leave" onClick={()=>expand(false)}><Focus/>Exit focus</button>}
  {home&&<><nav><Brand click={()=>go(true)}/><div>{toneBtn}{installBtn}{syncBtn}</div></nav>
@@ -248,7 +260,7 @@ export default function Studio({landing=false,portable=false}){
   e.preventDefault()
   const title=e.target.heading.value.trim()
   if(!title)return
-  if(modal.type==='board'&&!modal.item){const x=board(title);change([...boards,x]);choose(x.id);return}
+  if(modal.type==='board'&&!modal.item){const x=board(title);if(change([...boards,x])){select(x.id);save('active:'+key,x.id);search('');filterBy('All');switchView('Board')}return}
   commit((a,list)=>{
    const group=modal.type==='board'?list:a.columns
    if(modal.item)group.find(x=>x.id===modal.item.id).title=title
@@ -281,7 +293,13 @@ export default function Studio({landing=false,portable=false}){
    change([...boards,...list.map(a=>({...a,id:id()}))]);note('Imported as separate boards')
   }catch{note('Select a KanbanLite JSON backup')}
  }}/></label></div>
+ <details><summary>About KanbanLite</summary><p>One board, three ways to see it. Drag cards between columns, scan the list, or check the schedule. Changes stay in this browser until you sign in and choose Sync.</p><a href="https://github.com/Arhaan-Siddiquee/KanbanLite" target="_blank" rel="noopener noreferrer">Source &amp; guide <ArrowUpRight/></a></details>
  <p>Press N for a new card or / to search. Use the card editor to move cards on touch screens.</p>
+ </Modal>}
+ {modal?.type==='reminder'&&<Modal title="Take your boards with you?" close={close}>
+ <p>Your edits are saved in this browser. Sign in to copy your boards to another device and keep them in sync. You can keep editing here for free.</p>
+ <button className="cream" onClick={()=>open({type:'login'})}><Cloud/>Sign in</button>
+ <div className="row"><button onClick={()=>open({type:'register'})}>Create account</button><button onClick={close}>Continue as guest</button></div>
  </Modal>}
  {modal?.type==='install'&&<Modal title="Take KanbanLite offline" close={close}>
  <h3>Desktop & mobile</h3>

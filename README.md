@@ -1,25 +1,50 @@
+<img align="right" width="34%" src="client/public/clouds.webp" alt="Clouds, the default KanbanLite background">
+
 # KanbanLite
 
-[Workspace](https://kanban-lite.vercel.app/kanban) · [Portable HTML](https://kanban-lite.vercel.app/KanbanLite.html)
+A personal Kanban board you can keep in your Downloads folder.
 
-Work locally in the browser, install the site as a PWA or open the self-contained download. Keep the HTML in the same location and browser profile. Browser storage can be erased or evicted, so export JSON backups from Settings. Import adds separate boards. The original kanbanBoards key is left intact on migration.
+[Open the board](https://kanban-lite.vercel.app/kanban) · [Download the single-file app](https://kanban-lite.vercel.app/KanbanLite.html)
 
-Select the board title to create or switch boards. Drag cards or change their column in the editor. The last column counts as complete. Press N for a card and / to search. Use the column menu to reorder columns.
+<br clear="right">
 
-## Sync
+## Try it on airplane mode
 
-Register once, choose whether to copy guest boards, then click Sync. Sign in with that email on other devices. Sync pulls remote changes when clean and pushes local edits with a revision check when dirty. A conflict offers replacement or separate copies. Workspaces have a 2 MB sync limit. Sign out online on shared devices. Local copies are unencrypted and persist after sign-out. Email ownership verification and password recovery are not implemented.
+Download `KanbanLite.html`, disconnect, and open it in your browser. Click **Studio launch** to start a fresh board. Press **N**, give the card a title, and save it. Close the tab and open the file again. Your card should be right where you left it.
 
-## Development
+The file holds the app. **Your browser holds the cards.** Sending someone the HTML gives them a fresh copy of KanbanLite. To move your work, use **Settings → Export JSON**. Importing a backup adds separate boards, so you can check them before deleting anything.
 
-The deployed application is in client. The previous Django prototype is unused. Create a Neon database and run client/schema.sql once. Set DATABASE_URL to the Neon Postgres connection string in client/.env.local and in production. Use Node 22, then run the following in client.
+For a desktop icon, open [the website](https://kanban-lite.vercel.app) in Chrome or Edge and choose **Get the app**. Wait for **Ready offline** in Settings before disconnecting.
 
-```
+## A few things worth knowing
+
+- The rightmost column counts as finished. Move *Review* to the right of *Done* and the progress ring will start counting *Review* instead.
+- Press **/** to search across titles, notes, labels and checklist items. On a phone, open a card and use the column picker to move it.
+- The sun button cycles through Clouds, Dusk, Moonlight and Amber. Each browser remembers its own choice.
+- After five saved edits, guests get a sign-in reminder. **Continue as guest** keeps the board local. You can work offline indefinitely.
+
+## Moving from laptop to phone
+
+On the laptop, sign in, accept the offer to copy guest boards, then choose **Sync changes**. On your phone, sign in with the same email. If you're already signed in, tap **Sync** to fetch the latest copy.
+
+If you edited both copies, choose **Keep both**. Your laptop or phone gets a second set of boards marked `(local)`. Compare them, keep what you need, then sync again. The cloud limit is 2 MB per workspace.
+
+Keep the downloaded file in the same location and browser profile. Clearing site data can erase local work. Signing out leaves local copies on the device, so use a separate browser profile on shared computers. Email verification and password recovery aren't available yet.
+
+## Running the code
+
+The [Next.js app](client) serves the board and the [sync API](client/src/app/api/workspace/route.js). The Django directory is an earlier prototype. You can leave it alone.
+
+With Node 22 installed, run the following from the repository root.
+
+```sh
+cd client
 npm ci
 npm run dev
-npm test
-npm run build
-npm start
 ```
 
-The build generates PWA icons and public/KanbanLite.html from the same React components. If changing the production hostname, update the portable URL in Studio.jsx. Change the service worker cache version for releases. Production sessions use secure HTTP-only cookies. Standalone file sessions use a locally stored opaque bearer token. Never share your browser profile or storage. Passwords are salted with scrypt. The API uses Neon SQL over HTTPS and does not expose database credentials to clients.
+Local boards work without a database. For accounts and sync, run [schema.sql](client/schema.sql) once in a fresh Neon database and put its connection string in `client/.env.local` as `DATABASE_URL`. Set the same variable in your deployment environment.
+
+`npm test` runs the board, offline and reminder tests. `npm run build` also lints the app, generates the icons and bundles the [same board editor](client/src/app/Studio.jsx) into `public/KanbanLite.html`. Run `npm start` to serve the production build.
+
+If you host a fork, change the portable sync URL in [Studio.jsx](client/src/app/Studio.jsx) before building. Bump the cache version in [sw.js](client/public/sw.js) when shipping a new offline bundle.

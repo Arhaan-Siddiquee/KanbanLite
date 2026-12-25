@@ -49,3 +49,19 @@ test('offline navigation serves cached HTML inline and excludes API',async()=>{
  assert.equal(await response.text(),'portable /KanbanLite.html')
  events.fetch({request:{...request,url:origin+'/api/workspace'},respondWith:()=>assert.fail()})
 })
+
+import {guestProgress} from './src/app/model.mjs'
+test('guest reminder follows saved edits, waits offline and respects dismissal',()=>{
+ let state
+ for(let n=1;n<=25;n++){
+  const {progress,prompt}=guestProgress(state)
+  assert.equal(prompt,n===5||n===25)
+  state=JSON.parse(JSON.stringify(progress))
+ }
+ const offline=guestProgress({edits:4},false)
+ assert.equal(offline.prompt,false)
+ const resumed=guestProgress(offline.progress,true,false)
+ assert.equal(resumed.prompt,true)
+ assert.equal(resumed.progress.edits,5)
+ assert.equal(guestProgress(resumed.progress,true,false).prompt,false)
+})

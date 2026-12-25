@@ -170,3 +170,25 @@ article{padding:18px}
 @keyframes glide{0%,65%{transform:scaleY(.8)}85%{transform:scaleY(-.44)}100%{transform:scaleY(1)}}
 @media(max-width:790px){.tools .filters{flex-wrap:wrap}.sky{top:12vh}.sky svg{width:18vw}}
 @media(prefers-reduced-motion:reduce){.sky,.sky path{animation:none}}
+
+.Clouds{--white:#f8fbff;--line:#dce9ff4d;--muted:#e3efffe0;background:transparent}
+.cloudscape{position:fixed;inset:0;overflow:hidden;z-index:-2;pointer-events:none;background:#02030c;animation:cloudFade .85s both}
+.cloudbank{position:absolute;inset:-4%;background:url('/clouds.webp') center 65%/cover no-repeat;transition:transform 1.4s ease-out;transform:translate3d(calc(var(--x)*-15px),calc(var(--y)*-9px),0);animation:drift 38s ease-in-out infinite alternate}
+.starlight{position:absolute;inset:0 0 52%;background:radial-gradient(1.6px circle at 25% 32%,white,transparent),radial-gradient(1px circle at 91% 75%,#d4f2ff,transparent),radial-gradient(1px circle at 59% 16%,#a9d4ff,transparent);background-size:391px 233px,281px 257px,165px 212px;animation:shimmer 5s ease infinite alternate}
+.Clouds:before{background:linear-gradient(180deg,transparent 32%,#0512390c 60%,#09235424)}
+.Clouds .glass,.Clouds dialog{background:linear-gradient(135deg,#d2e5ff24,transparent 48%,#9abfff20),#070e29aa;box-shadow:inset 0 1px 2px #fff3,0 32px 85px #00134c42}
+.Clouds dialog{background-color:#080e25e6}
+.Clouds .tile{background-color:#07122c7d}
+.Clouds .tile:hover{background-color:#09152dc2}
+.Clouds .lane:last-child .tile:first-of-type{background:linear-gradient(145deg,#fff,#dceeff);color:#101b33}
+.Clouds h1 span{color:#baf393;text-shadow:0 0 30px #91ed6466}
+.Clouds .hero p{text-shadow:0 1px 8px #000}
+.Clouds .hero .glass:hover{background-color:#263860b5}
+details{border-block:1px solid var(--line);padding:12px 0}
+summary{cursor:pointer}
+details p{margin:12px 0 4px}
+@keyframes drift{from{scale:1.01;translate:-1% 0}to{scale:1.06;translate:1% -1%}}
+@keyframes shimmer{from{opacity:.32}to{opacity:1}}
+@keyframes cloudFade{from{opacity:0}}
+@media(min-aspect-ratio:17/10){.cloudbank{background-position:center 75%}}
+@media(prefers-reduced-motion:reduce){.cloudbank{transform:none}}

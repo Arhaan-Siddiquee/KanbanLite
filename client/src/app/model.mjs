@@ -32,3 +32,10 @@ export function put(b,k,to,before){
   dest.cards.splice(index<0?dest.cards.length:index,0,k)
  }
 }
+
+export function guestProgress(previous = {}, online = true, edited = true) {
+ const edits = (previous.edits ?? 0) + Number(edited)
+ const next = previous.next ?? 5
+ const prompt = online && edits >= next
+ return { prompt, progress: { edits, next: prompt ? edits + 20 : next } }
+}
